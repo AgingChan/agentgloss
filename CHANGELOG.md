@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 — 2026-11-29
+
+### Added
+
+- VS Code review sidebars: **Contents** follows every heading and highlights the section in view; **Comments** lists comments and suggestions by line and scrolls the preview to the selected item. Both toggle from the summary bar, remember their state per panel, and stack on narrow panels.
+- A source button on each review item opens the Markdown editor at the anchored line.
+- Full-screen Mermaid diagram viewer in the review panel: click a rendered diagram or its hover expand button, then zoom with the toolbar, mouse wheel, or `+`/`-`, pan by dragging, fit with `0`, and close with `Esc` or the backdrop.
+
+### Changed
+
+- The VS Code extension is now 1.2.0. The CLI, bridge protocol, and sidecar schema are unchanged; the crate is versioned alongside the extension for release consistency.
+
 ## 1.0.3 — 2026-11-28
 
 ### Changed

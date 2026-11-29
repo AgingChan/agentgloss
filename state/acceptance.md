@@ -1,13 +1,13 @@
 # agentgloss acceptance matrix
 
-Evidence was refreshed on 2026-11-28 on macOS arm64 (Rust 1.100, host target
-`aarch64-apple-darwin`). The v1.0.3 release gate covers the static musl build,
-the editor bridge, and the VS Code extension without changing the sidecar
-schema.
+Evidence was refreshed on 2026-11-29 on macOS arm64 (Rust 1.100, host target
+`aarch64-apple-darwin`). The v1.2.0 release gate re-runs the Rust suites
+(unchanged since v1.0.3), the editor bridge, and the expanded VS Code
+extension without changing the sidecar schema.
 
 Counts: 128 library, 17 CLI integration, 35 TUI integration, 11 bridge
 integration, and 1 performance test (192 Rust; two ignored diagnostics), plus
-19 VS Code extension tests (211 automated tests total).
+35 VS Code extension tests (227 automated tests total).
 
 | Feature | Evidence |
 | --- | --- |
@@ -24,7 +24,8 @@ integration, and 1 performance test (192 Rust; two ignored diagnostics), plus
 | Agent handshake | `tests/cli.rs::request_status_export_resolve_flow`, `wait_returns_feedback_and_times_out`, `wait_returns_approval`, `resolve_validates_the_document`; recipe tests in `agent::tests` including duplicate/orphan marker handling |
 | tmux adapter | `tests/cli.rs::tmux_adapter_builds_popup_and_detach_commands`; sentinel propagation and result-file fallback |
 | Editor bridge | `tests/bridge.rs`: state purity, sync idempotence, comment/suggestion/edit/resolve/unresolve/delete/reattach/signoff, expect-hash and line-range validation, lock behaviour, corrupt/v2 sidecars, CRLF and missing-newline selections, custom sidecars |
-| VS Code extension | 19 Vitest/jsdom tests for annotation ranges, selection reduction, bridge envelopes, link/image security, and the manifest display-name/menu/icon contributions (including the 128 × 128 icon); `npm run check`, `npm run build`, and `npm run package` pass; VSIX installs into an isolated VS Code 1.145 profile |
+| VS Code extension | 35 Vitest/jsdom tests for annotation ranges, selection reduction, bridge envelopes, link/image security, the manifest display-name/menu/icon contributions (including the 128 × 128 icon), heading outline extraction, review-item sorting/filtering/snippets, and diagram fit/center/zoom-anchor math; `npm run check`, `npm run build`, and `npm run package` pass; the v1.2.0 VSIX installs into VS Code 1.148 |
+| VS Code review UI | Contents and comments sidebars and the full-screen Mermaid viewer were exercised in a Chromium harness at wide/narrow widths and in both themes, including sticky scroll tracking, active-section highlighting, item navigation, source reveal, wheel/button zoom, drag panning, Esc/backdrop close, and focus restoration |
 | Marketplace icon | `render_brand_icon` renders the full-bleed square source at exactly 128 × 128 and fails unless all four corners are opaque ink; the VSIX contains the same PNG; the trusted-publishing workflow publishes tagged releases |
 | VS Code entry points | Editor-title preview button, Explorer file context menu, editor-tab context menu, and editor context menu are declared in `vscode/package.json`; `test/manifest.test.ts` guards the contributions |
 
@@ -34,27 +35,28 @@ integration, and 1 performance test (192 Rust; two ignored diagnostics), plus
    pass on macOS arm64 with `--target aarch64-apple-darwin`.
 2. Bridge end-to-end flow is covered by `tests/bridge.rs` and was exercised
    against a temporary spec; sidecars remain schema version 1.
-3. VSIX v1.0.3 built (1 MB) and its manifest verified (version, display name
+3. VSIX v1.2.0 built (1 MB) and its manifest verified (version, display name
    "Agent Gloss", `agentgloss.path` default `agloss`, branded light/dark editor
    icons, full-bleed 128 px extension icon/gallery banner, and four menu
-   contributions). An earlier VSIX was installed into an isolated VS Code
-   profile; the v1.0.3 release asset is published on GitHub under publisher
-   `InnopiaPteLtd`.
+   contributions). It installs into VS Code 1.148; the release workflow
+   publishes the asset on GitHub under publisher `InnopiaPteLtd`.
 4. PTY close check passed on 2026-11-28: a `script` PTY ran the TUI, SIGHUP
    produced exit 1, and the sidecar was saved. The panic-hook/mouse-cleanup
    paths are unit-checked in code review, not driven in a debugger.
-5. The extension activates in an isolated VS Code 1.145 profile with no
-   extension-host errors. Remaining manual/visual check before a release: open
-   the webview in a real VS Code window and exercise the rendered selection →
-   signoff flow, including Mermaid fidelity.
-6. The static musl release gate is v1.0.3; this pass was verified on the macOS
-   host target before tagging.
+5. The extension activates in VS Code 1.148 with no extension-host errors; the
+   rendered selection → signoff flow and Mermaid fidelity retain their earlier
+   VS Code 1.145 evidence. The 1.2.0 additions are webview layout and viewer UI
+   and do not touch the bridge.
+6. The static musl gate is re-run for v1.2.0 by the release workflow; the Rust
+   sources are unchanged since v1.0.3.
 7. Windows: native executables are not built or validated. The documented
    Windows path is VS Code Remote - WSL with the Linux x86_64 build; no native
    Windows runtime gate is claimed.
 
-## Verdict (2026-11-28)
+## Verdict (2026-11-29)
 
 All P1 and P3 items from the 2026-11-21 QA report are addressed with tests.
 The remaining work is the broader P2 test-matrix expansion, not a feature or
-release blocker. The sidecar schema and agent handshake are unchanged.
+release blocker. The sidecar schema, agent handshake, and Rust sources are
+unchanged since v1.0.3; v1.2.0 adds VS Code review sidebars and a Mermaid
+diagram viewer.

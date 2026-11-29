@@ -189,3 +189,11 @@
 - Supports fit (never past 1:1), 1:1, toolbar/wheel/keyboard zoom, pointer-drag panning, Esc/backdrop close, background scroll lock, focus trapping/restoration, and closes on re-render or theme change.
 - The viewer clones the rendered SVG so labels stay crisp at any zoom and keep the active theme.
 - Added zoom math unit tests (6 new; 35 extension tests total), bumped the extension to 1.2.0, and updated README, CHANGELOG, spec 011, and the root status counts.
+
+## 2026-11-29 — Session 23: v1.2.0 release
+
+- Merged and tagged v1.2.0 (`b5c81ca`); release workflow run 46270632240 succeeded: https://github.com/AgingChan/agentgloss/actions/runs/46270632240.
+- Marketplace trusted-publishing workflow run 46270632219 succeeded and published `InnopiaPteLtd.agentgloss` v1.2.0: https://marketplace.visualstudio.com/items?itemName=InnopiaPteLtd.agentgloss. The 1.2.0 VSIX endpoint returns HTTP 200; the public version list may lag while the Marketplace index propagates.
+- GitHub release assets verified: `agentgloss-1.2.0.vsix`, both platform tarballs, and `SHA256SUMS`: https://github.com/AgingChan/agentgloss/releases/tag/v1.2.0. The macOS tarball checksum passes and reports `agloss 1.2.0`.
+- crates.io published `agentgloss` 1.2.0 at 2026-11-29T14:09:42Z.
+- The CLI, bridge, and sidecar schema are unchanged from v1.0.3; v1.2.0 delivers the VS Code contents/comments sidebars and the zoomable Mermaid viewer.

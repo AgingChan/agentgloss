@@ -38,8 +38,8 @@ integration, and 1 performance test (192 Rust; two ignored diagnostics), plus
 3. VSIX v1.2.0 built (1 MB) and its manifest verified (version, display name
    "Agent Gloss", `agentgloss.path` default `agloss`, branded light/dark editor
    icons, full-bleed 128 px extension icon/gallery banner, and four menu
-   contributions). It installs into VS Code 1.148; the release workflow
-   publishes the asset on GitHub under publisher `InnopiaPteLtd`.
+   contributions). It installs into VS Code 1.148; the v1.2.0 release asset is
+   published on GitHub under publisher `InnopiaPteLtd`.
 4. PTY close check passed on 2026-11-28: a `script` PTY ran the TUI, SIGHUP
    produced exit 1, and the sidecar was saved. The panic-hook/mouse-cleanup
    paths are unit-checked in code review, not driven in a debugger.
@@ -47,8 +47,8 @@ integration, and 1 performance test (192 Rust; two ignored diagnostics), plus
    rendered selection → signoff flow and Mermaid fidelity retain their earlier
    VS Code 1.145 evidence. The 1.2.0 additions are webview layout and viewer UI
    and do not touch the bridge.
-6. The static musl gate is re-run for v1.2.0 by the release workflow; the Rust
-   sources are unchanged since v1.0.3.
+6. The static musl gate passed in the v1.2.0 release workflow; the Rust sources
+   are unchanged since v1.0.3.
 7. Windows: native executables are not built or validated. The documented
    Windows path is VS Code Remote - WSL with the Linux x86_64 build; no native
    Windows runtime gate is claimed.

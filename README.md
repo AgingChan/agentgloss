@@ -13,9 +13,9 @@ AgentGloss renders Markdown (including local images and Mermaid diagrams), lets 
 
 ## Status
 
-MVP implemented and tested (v1.0.3):
+MVP implemented and tested (v1.2.0):
 
-- 128 library tests, 17 CLI integration tests, 35 TUI integration tests, 11 bridge integration tests, 1 performance test (192 Rust tests), plus 19 VS Code extension tests (211 total)
+- 128 library tests, 17 CLI integration tests, 35 TUI integration tests, 11 bridge integration tests, 1 performance test (192 Rust tests), plus 35 VS Code extension tests (227 total)
 - `cargo fmt`, `cargo clippy -D warnings`, and `cargo test --all-features` pass
 - PTY smoke test in tmux renders the document, Mermaid, and images; `q` quits and restores the terminal
 - Static musl binary
@@ -35,7 +35,7 @@ MVP implemented and tested (v1.0.3):
 - Standalone, agent handshake, and tmux launch paths
 - Agent install recipes for Claude Code, Codex, Gemini, and generic CLIs
 - Hidden JSON bridge (`bridge state` / `bridge apply`) for editor integrations
-- VS Code extension with a rendered review webview, bundled Mermaid v11, inline comments/suggestions, and signoff
+- VS Code extension with a rendered review webview, bundled Mermaid v11, contents and review sidebars, a zoomable diagram viewer, inline comments/suggestions, and signoff
 
 ## Install
 
@@ -49,7 +49,7 @@ The installer downloads the latest release, verifies its SHA-256 checksum, and i
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/AgingChan/agentgloss/main/install.sh \
-  | sh -s -- --version v1.0.3 --dir "$HOME/bin"
+  | sh -s -- --version v1.2.0 --dir "$HOME/bin"
 ```
 
 Manual downloads are on the [Releases](https://github.com/AgingChan/agentgloss/releases) page: pick the tarball for your platform, verify it against `SHA256SUMS`, and put `agloss` on your `PATH`.
@@ -204,6 +204,17 @@ Commands and entry points:
   in the Explorer file context menu, and in the editor-tab context menu.
 - **Agent Gloss: Comment on Selection** / **Suggest Edit for Selection** — exact
   line selections from the Markdown editor context menu.
+
+On wide panels the review shows a contents sidebar on the left and a
+comments/suggestions sidebar on the right. The contents sidebar follows the
+rendered headings and highlights the section in view; the review sidebar lists
+items by line and scrolls the preview to the selected item. Its source button
+opens the Markdown editor at the anchored line. Both sidebars toggle from the
+summary bar and stack above/below the document on narrow panels.
+
+Wide Mermaid diagrams open in a full-screen viewer by clicking the diagram or
+its hover expand button, with fit, 1:1, wheel/button/keyboard zoom, and drag
+panning. Press `Esc` or click the background to close.
 
 Rendered selections snap to annotated blocks and paragraphs; use the
 source-editor commands when you need a precise line inside a table or fence.

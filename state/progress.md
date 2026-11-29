@@ -174,3 +174,18 @@
 - Published VSIX: `Id="agentgloss" Version="1.0.3" Publisher="InnopiaPteLtd"`, `DisplayName=Agent Gloss`, default `agentgloss.path=agloss`.
 - Marketplace lists Agent Gloss 1.0.3; crates.io reports 1.0.3.
 - Windows is documented as VS Code Remote - WSL with the Linux x86_64 binary. Native Windows executables and extension hosts remain unsupported.
+
+## 2026-11-29 — Session 21: review sidebars
+
+- Added a three-column review layout: a table-of-contents sidebar on the left and a comments/suggestions sidebar on the right.
+- The contents sidebar is built from the rendered headings, highlights the section in view while scrolling, and jumps/flashes on selection.
+- The review sidebar lists visible items with kind, status, and line range. Selecting an item scrolls to its inline card; the source button reveals the anchored line in the Markdown editor through the new `revealLine` message.
+- Sidebars toggle from the summary bar, persist per panel in webview state, and stack above/below the document below 1181 px, where they start collapsed.
+- Added outline and review-item unit tests (10 new; 29 extension tests total), bumped the extension to 1.1.0, and updated README, CHANGELOG, spec 011, and the root status counts.
+
+## 2026-11-29 — Session 22: Mermaid diagram viewer
+
+- Added a full-screen Mermaid viewer opened by clicking a rendered diagram or its hover expand button.
+- Supports fit (never past 1:1), 1:1, toolbar/wheel/keyboard zoom, pointer-drag panning, Esc/backdrop close, background scroll lock, focus trapping/restoration, and closes on re-render or theme change.
+- The viewer clones the rendered SVG so labels stay crisp at any zoom and keep the active theme.
+- Added zoom math unit tests (6 new; 35 extension tests total), bumped the extension to 1.2.0, and updated README, CHANGELOG, spec 011, and the root status counts.

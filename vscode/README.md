@@ -55,6 +55,26 @@ the same sidecar workflow as in the terminal.
 The webview reads the on-disk document. If the editor has unsaved changes it
 shows a banner and asks you to save before editing the review.
 
+### Contents and comments sidebars
+
+On wide panels the review uses three columns. **Contents** on the left lists
+every heading in the document, highlights the section currently in view, and
+jumps to a heading when selected. **Comments** on the right lists every open,
+stale, and resolved comment and suggestion with its status and line range;
+selecting one scrolls the preview to its inline card, and the arrow button
+opens the Markdown editor at the anchored line. Toggle either sidebar from the
+summary bar; the choice is remembered. Narrow panels stack the sidebars above
+and below the document and start with both collapsed.
+
+### Diagram viewer
+
+Hover a rendered Mermaid diagram and use its expand button, or click the
+diagram itself, to open the full-screen viewer. Zoom with the toolbar buttons,
+the mouse wheel or trackpad, or `+`/`-`; press `0` to fit. Drag anywhere on the
+diagram to pan, use **1:1** for actual size, and press `Esc` or click the empty
+background to close. The diagram is vector-scaled, so labels stay crisp at any
+zoom level.
+
 ### Exact line selections
 
 Rendered selections are block/paragraph level. For line-exact selections

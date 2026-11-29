@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.2.0 — 2026-11-29
+
+- Added a full-screen Mermaid diagram viewer. Open a rendered diagram with its
+  hover expand button or by clicking the diagram.
+- Zoom with the toolbar buttons, the mouse wheel/trackpad, or `+`/`-`; press
+  `0` to fit. Drag anywhere on the diagram to pan; use **1:1** for actual size.
+- Press `Esc` or click the empty background to close. The viewer restores focus
+  to the diagram, locks background scrolling, and closes when the document
+  re-renders or the theme changes.
+- The viewer clones the rendered SVG, so text stays crisp at any zoom and
+  matches the active theme.
+- Added zoom/pan math unit tests (6 new; 35 extension tests total).
+
+## 1.1.0 — 2026-11-29
+
+- Added a three-column review layout with a table-of-contents sidebar on the
+  left and a comments/suggestions sidebar on the right.
+- The contents sidebar lists every heading, highlights the section currently in
+  view while scrolling, and jumps to a heading when selected.
+- The comments sidebar lists open, stale, and (when enabled) resolved items
+  with their status and line numbers. Selecting an item scrolls the preview to
+  its inline card, and the source button reveals the line in the Markdown
+  editor.
+- Both sidebars can be toggled from the summary bar, and their visibility is
+  remembered per panel. On narrow panels they stack and start collapsed.
+
 ## 1.0.3 — 2026-11-28
 
 - Default the `agentgloss.path` setting to `agloss`, the new CLI command. The

@@ -283,7 +283,32 @@ export class ReviewPanel {
       case "openLink":
         await this.openLink(String(message.href ?? ""));
         break;
+      case "revealLine":
+        await this.revealLine(Number(message.line));
+        break;
     }
+  }
+
+  private async revealLine(line: number): Promise<void> {
+    if (!Number.isInteger(line) || line < 1) {
+      return;
+    }
+    const document = await vscode.workspace.openTextDocument(this.uri);
+    const target = Math.min(line, Math.max(document.lineCount, 1));
+    const position = new vscode.Position(target - 1, 0);
+    const selection = new vscode.Range(position, position);
+    const existing = vscode.window.visibleTextEditors.find(
+      (editor) => editor.document.uri.toString() === this.uri.toString(),
+    );
+    const editor = await vscode.window.showTextDocument(document, {
+      viewColumn: existing?.viewColumn ?? vscode.ViewColumn.One,
+      preserveFocus: true,
+      selection,
+    });
+    editor.revealRange(
+      selection,
+      vscode.TextEditorRevealType.InCenterIfOutsideViewport,
+    );
   }
 
   private async applyRequest(partial: any): Promise<void> {

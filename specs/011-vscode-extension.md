@@ -28,7 +28,7 @@ Linux x86_64 binary; a native Windows CLI is not released yet.
 `vscode/` is a self-contained TypeScript extension:
 
 - publisher `InnopiaPteLtd` (extension ID `InnopiaPteLtd.agentgloss`), name
-  `agentgloss`, display name "Agent Gloss", version `1.0.3`,
+  `agentgloss`, display name "Agent Gloss", version `1.2.0`,
   `engines.vscode: ^1.90`;
 - bundled with esbuild; unit tests with Vitest + jsdom; packaged with
   `@vscode/vsce` into a `.vsix`;
@@ -132,24 +132,49 @@ approximate.
 
 ## Review UI
 
+- Wide panels use three columns: a contents sidebar, the rendered document,
+  and a review-items sidebar. Sidebar visibility is toggled from the summary
+  bar and remembered in webview state. Below 1181 px the sidebars stack above
+  and below the document, and first open with both collapsed.
+- The contents sidebar is built from the rendered headings (`h1`–`h6`) and
+  shows each heading's text and source line. Headings without an id receive a
+  collision-free `agloss-heading-N` anchor. The entry for the section in view
+  is highlighted on scroll; selecting an entry scrolls to the heading with a
+  brief flash.
+- The review-items sidebar lists visible items sorted by source line with
+  kind, id, status, line range, and a body/replacement snippet. Selecting an
+  item scrolls the preview to its inline card and highlights both. A source
+  button posts `revealLine`, and the host reveals that line in the Markdown
+  editor with `preserveFocus`.
+- Rendered Mermaid blocks get a hover expand button and are clickable; both
+  open a modal diagram viewer that clones the rendered SVG into a pannable,
+  zoomable stage. Fit (default, never past 1:1), 1:1, toolbar/wheel/keyboard
+  zoom (clamped 5%–1200%), and pointer drag pan. `Esc`, the close button, or a
+  click on the empty background closes it; background scrolling is locked,
+  focus is trapped and restored, and the viewer closes on document re-render or
+  theme change.
 - Inline thread cards under anchored blocks: comment body, or an
   original→replacement diff for suggestions, plus an optional note.
   Actions: edit, delete, resolve/reopen, reattach for stale items.
-- Summary bar: round, status, open/stale/resolved counts, Sync, Sign off.
+- Summary bar: round, status, open/stale/resolved counts, sidebar toggles,
+  Sync, Sign off.
 - Signoff uses a VS Code modal confirmation. With any open or stale item the
   confirmation reads "Send N open and M stale items to the agent?" and records
   feedback; otherwise "Approve this revision?" records approval. The result
   sets `terminal_exit_code` 0/10 in the bridge response.
 - Stale items are listed explicitly and never range-highlighted as current.
-  Resolved items are hidden by default with a toggle.
+  Resolved items are hidden by default with a toggle that also filters the
+  review-items sidebar.
 
 ## Tests and verification
 
 Vitest/jsdom unit tests cover annotation ranges (duplicate text, nested and
 tight lists, tables, fence inner ranges including a missing closing fence,
-image-only paragraphs, footnotes), selection reduction, bridge stdout/error
-parsing, the mutation queue, link allowlisting, and hostile
-Markdown/Mermaid failures.
+image-only paragraphs, footnotes), selection reduction, outline extraction
+(levels, relative depth, anchors, source lines), review-item sorting,
+filtering, and snippet fallbacks, diagram fit/centering/zoom-anchor math,
+bridge stdout/error parsing, the mutation queue, link allowlisting, and
+hostile Markdown/Mermaid failures.
 
 Manual verification on VS Code 1.145: install the VSIX, run the
 request → open → comment/suggestion → resolve → signoff → export/wait flow,

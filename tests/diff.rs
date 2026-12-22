@@ -113,7 +113,10 @@ fn diff_supports_commit_range_and_empty_diff() {
     let range = run(dir.path(), &["diff", "HEAD~1", "--no-tui"]);
     assert!(range.status.success(), "{range:?}");
     let out_str = String::from_utf8_lossy(&range.stdout);
-    assert!(out_str.contains(".agentgloss/diffs/"), "{out_str}");
+    assert!(
+        out_str.replace('\\', "/").contains(".agentgloss/diffs/"),
+        "{out_str}"
+    );
     let generated = dir.path().join(".agentgloss/diffs/HEAD-1.md");
     assert!(generated.exists(), "expected {generated:?}");
     let content = std::fs::read_to_string(&generated).unwrap();

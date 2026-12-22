@@ -237,3 +237,13 @@
 - Added `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request}.yml`, and `.github/PULL_REQUEST_TEMPLATE.md`.
 - Added launch drafts in `docs/launch/{show-hn,reddit,social-and-cn-blog}.md`.
 - Expanded `tests/docs.sh` and `tests/workflows.sh` to enforce community files, YAML template syntax, and README completeness; refreshed `CHANGELOG.md` and `state/acceptance.md`.
+
+## 2026-12-22 — Session 29: v1.3.0 release
+
+- Merged `feat/oss-roadmap` into `main` (`df881c4`), fixed a Windows path-separator assertion in `tests/diff.rs` (`b9be1e5`), and verified `ci.yml` green across Linux (`test`), Windows MSVC (`windows`), and VS Code (`vscode`) (run `51139199012`).
+- Updated GitHub repository description, Marketplace homepage, and 12 discoverability topics.
+- Tagged and pushed `v1.3.0` (`b9be1e5`):
+  - `release.yml` run `51139818334` succeeded across all 10 jobs (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-pc-windows-msvc`, `vscode`, `release`, `publish-crates`).
+  - `publish-vscode.yml` published `InnopiaPteLtd.agentgloss` `1.3.0` to Visual Studio Marketplace via GitHub OIDC.
+  - GitHub Release: https://github.com/AgingChan/agentgloss/releases/tag/v1.3.0 with all 5 platform archives, `agentgloss-1.3.0.vsix`, and `SHA256SUMS`.
+  - crates.io published `agentgloss` `1.3.0`.

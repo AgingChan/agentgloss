@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 — 2026-12-22
+
+- Added actionable **Open Settings** and **Install Guide** prompts with
+  platform-specific install commands (`install.sh` / `install.ps1`) when the
+  `agloss` binary is not found.
+- Updated Marketplace documentation for native Windows (`agloss.exe`), macOS,
+  and Linux support, as well as interoperability with `agloss mcp`,
+  `agloss hook claude-plan`, and `agloss diff`.
+- Added missing-binary hint unit tests (36 extension tests total).
+
 ## 1.2.0 — 2026-11-29
 
 - Added a full-screen Mermaid diagram viewer. Open a rendered diagram with its

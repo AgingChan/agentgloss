@@ -178,12 +178,12 @@ Pin a version or custom install directory:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/AgingChan/agentgloss/main/install.sh \
-  | sh -s -- --version v1.2.0 --dir "$HOME/bin"
+  | sh -s -- --version v1.3.0 --dir "$HOME/bin"
 ```
 
 ```powershell
 # Windows custom directory / pinned version
-.\install.ps1 -Version v1.2.0 -Dir "$env:USERPROFILE\bin"
+.\install.ps1 -Version v1.3.0 -Dir "$env:USERPROFILE\bin"
 ```
 
 For unreleased code:

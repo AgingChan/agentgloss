@@ -504,6 +504,29 @@ export class ReviewPanel {
     const message =
       error instanceof Error ? error.message : String(error ?? "unknown error");
     this.setBanner("error", "error", message);
+    if (error instanceof BridgeError && error.code === "not_found") {
+      void vscode.window
+        .showErrorMessage(
+          `agentgloss: ${message}`,
+          "Open Settings",
+          "Install Guide",
+        )
+        .then((choice) => {
+          if (choice === "Open Settings") {
+            void vscode.commands.executeCommand(
+              "workbench.action.openSettings",
+              "agentgloss.path",
+            );
+          } else if (choice === "Install Guide") {
+            void vscode.env.openExternal(
+              vscode.Uri.parse(
+                "https://github.com/AgingChan/agentgloss#install",
+              ),
+            );
+          }
+        });
+      return;
+    }
     void vscode.window.showErrorMessage(`agentgloss: ${message}`);
   }
 

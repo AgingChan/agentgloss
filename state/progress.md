@@ -197,3 +197,43 @@
 - GitHub release assets verified: `agentgloss-1.2.0.vsix`, both platform tarballs, and `SHA256SUMS`: https://github.com/AgingChan/agentgloss/releases/tag/v1.2.0. The macOS tarball checksum passes and reports `agloss 1.2.0`.
 - crates.io published `agentgloss` 1.2.0 at 2026-11-29T14:09:42Z.
 - The CLI, bridge, and sidecar schema are unchanged from v1.0.3; v1.2.0 delivers the VS Code contents/comments sidebars and the zoomable Mermaid viewer.
+
+## 2026-12-22 — Session 24: SDLC harness v2 & roadmap specs (MDREVIEW-14)
+
+- Authored specs `012` through `016` covering SDLC harness v2, core polish & cross-platform distribution, MCP/hooks/skills, Living Spec CI gate & Git diff review, and open-source launch kit.
+- Registered tasks `MDREVIEW-14` through `MDREVIEW-18` in `state/tasks.json`.
+- Made `scripts/env.sh` portable across standard Linux/macOS toolchains (retaining conda `rustbuild` compatibility).
+- Upgraded `harness/gate.sh` to enforce task DAG/spec traceability, shell syntax, Rust+TS placeholders, Rust fmt/clippy/tests, all contract shell suites, and VS Code TypeScript/Vitest checks.
+- Added `harness/tdd-check.sh` and `tests/harness.sh`; full SDLC gate passes.
+
+## 2026-12-22 — Session 25: Core polish & cross-platform distribution (MDREVIEW-15)
+
+- Upgraded `token_set` in `src/review/mod.rs` with CJK/Kana/Hangul bigrams alongside Latin word tokens; added 3 CJK/mixed re-anchor tests.
+- Added bounded LRU cache eviction (capacity 64, configurable via `with_cache_capacity`) to `MediaManager` in `src/media.rs`; added eviction unit test.
+- Gated `signal-hook` under `[target.'cfg(unix)'.dependencies]` in `Cargo.toml` for Windows MSVC portability.
+- Expanded `.github/workflows/ci.yml` (Windows test job + `tests/harness.sh`) and `.github/workflows/release.yml` (5 targets: Linux x86_64/arm64, macOS arm64/x86_64, Windows x86_64 `.zip`).
+- Updated `install.sh` for multi-arch Unix and added `install.ps1` with SHA-256 verification.
+- Added platform-aware `missingBinaryHelp` and actionable Open Settings / Install Guide notifications in the VS Code extension; cleaned outdated README limitations.
+- Full SDLC gate passes (196 Rust + 36 VS Code tests).
+
+## 2026-12-22 — Session 26: Stdio MCP server, Plan-Mode hook & Agent Skills (MDREVIEW-16)
+
+- Implemented zero-port stdio MCP JSON-RPC 2.0 server (`agloss mcp` in `src/mcp.rs`) exposing `request_review`, `get_review_status`, `export_review`, `resolve_items`, and `wait_for_signoff`.
+- Implemented Claude Code `ExitPlanMode` `PermissionRequest` hook adapter (`agloss hook claude-plan` in `src/hook.rs`) supporting deterministic per-session plan materialization (preserving multi-round re-anchoring), `auto|tmux|vscode|wait` surfaces, standard allow/deny JSON envelopes, and safe non-approving fallback on abort/timeout.
+- Extended `agloss install` with `claude --hook [--global]` (idempotent non-destructive `settings.json` merge) and `skill` (`.agents/skills/agentgloss-review/SKILL.md`).
+- Added `tests/mcp.rs` (4 integration tests) and `tests/hook.rs` (5 integration tests) plus unit tests; 210 Rust + 36 VS Code tests pass with `clippy -D warnings`.
+
+## 2026-12-22 — Session 27: Living Spec CI gate & local Git diff code review (MDREVIEW-17)
+
+- Implemented `agloss check <files...> [--json] [--sidecar]` in `src/cli.rs` for hash-bound CI approval gating (exit 0 all approved, 10 pending/feedback/invalidated, 2 error/corrupt).
+- Implemented `agloss summary <file> [--format markdown|json]` for PR-ready review signoff cards.
+- Implemented `agloss diff [target] [--staged] [--out] [--no-tui]` (`src/diff.rs`) to render local Git diffs (working tree, staged, or commit ranges) into structured Markdown with dynamic backtick fences, summary stats, and full multi-round `ReviewStore` re-anchoring across code revisions.
+- Added `prepare_diff_review` tool to `agloss mcp` (`src/mcp.rs`).
+- Added `tests/living_spec.rs` (4 integration tests), `tests/diff.rs` (4 integration tests), and unit tests in `src/diff.rs`; full SDLC gate passes (221 Rust + 36 VS Code tests).
+
+## 2026-12-22 — Session 28: Open-source branding, community health & launch kit (MDREVIEW-18)
+
+- Rewrote `README.md` and `vscode/README.md` with badges, Mermaid architecture diagram, 30-second quickstart (Hook/MCP/Diff/VS Code), and comparison matrix.
+- Added `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request}.yml`, and `.github/PULL_REQUEST_TEMPLATE.md`.
+- Added launch drafts in `docs/launch/{show-hn,reddit,social-and-cn-blog}.md`.
+- Expanded `tests/docs.sh` and `tests/workflows.sh` to enforce community files, YAML template syntax, and README completeness; refreshed `CHANGELOG.md` and `state/acceptance.md`.

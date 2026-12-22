@@ -1,0 +1,50 @@
+name: Bug Report
+description: Report a bug in the agloss CLI, TUI, MCP server, hooks, or VS Code extension.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - CLI / Handshake (review, request, export, wait, resolve)
+        - TUI / Rendering / Media (images, Mermaid, tables)
+        - MCP Server (agloss mcp)
+        - Plan-Mode Hook (agloss hook)
+        - Git Diff / Living Spec (diff, check, summary)
+        - VS Code Extension
+        - Installer / Packaging
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `agloss ...`
+        2. Select line ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: AgentGloss version
+      description: Output of `agloss --version` (and VS Code extension version if applicable).
+      placeholder: "agloss 1.2.0"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS & Terminal / Editor
+      placeholder: "macOS 15 arm64, Ghostty 1.1 / VS Code 1.98"
+    validations:
+      required: true

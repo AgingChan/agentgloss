@@ -6,7 +6,9 @@ trap 'rm -rf "$tmp"' EXIT
 
 case "$(uname -s)-$(uname -m)" in
     Linux-x86_64) asset=agentgloss-x86_64-unknown-linux-musl.tar.gz ;;
+    Linux-arm64|Linux-aarch64) asset=agentgloss-aarch64-unknown-linux-musl.tar.gz ;;
     Darwin-arm64) asset=agentgloss-aarch64-apple-darwin.tar.gz ;;
+    Darwin-x86_64) asset=agentgloss-x86_64-apple-darwin.tar.gz ;;
     *) echo "skipping installer test on this platform"; exit 0 ;;
 esac
 

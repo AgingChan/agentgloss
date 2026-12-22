@@ -1,13 +1,14 @@
 # agentgloss acceptance matrix
 
-Evidence was refreshed on 2026-11-29 on macOS arm64 (Rust 1.100, host target
-`aarch64-apple-darwin`). The v1.2.0 release gate re-runs the Rust suites
-(unchanged since v1.0.3), the editor bridge, and the expanded VS Code
-extension without changing the sidecar schema.
+Evidence was refreshed on 2026-12-22 on Linux x86_64 (`x86_64-unknown-linux-musl`,
+Rust 1.100, Node 22). All 18 tasks in `state/tasks.json` (`MDREVIEW-1` through
+`MDREVIEW-18`) and specs `001` through `016` pass the upgraded SDLC harness gate
+(`./harness/gate.sh`) without changing the sidecar schema (`version = 1`).
 
-Counts: 128 library, 17 CLI integration, 35 TUI integration, 11 bridge
-integration, and 1 performance test (192 Rust; two ignored diagnostics), plus
-35 VS Code extension tests (227 automated tests total).
+Counts: 140 library, 17 CLI, 35 TUI, 11 bridge, 4 MCP, 5 hook, 4 Living Spec,
+4 Git diff, and 1 performance test (221 Rust; two ignored diagnostics), plus
+36 VS Code extension tests (257 automated tests total) and 5 contract shell
+suites (`harness`, `package`, `install`, `docs`, `workflows`).
 
 | Feature | Evidence |
 | --- | --- |

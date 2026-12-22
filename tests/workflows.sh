@@ -6,15 +6,22 @@ release="$root/.github/workflows/release.yml"
 test -f "$ci" && test -f "$release" || { echo "workflow files missing" >&2; exit 1; }
 
 grep -q 'cargo test --all-features' "$ci"
+grep -q 'windows-latest' "$ci"
+grep -q 'x86_64-pc-windows-msvc' "$ci"
+grep -q 'tests/harness.sh' "$ci"
 grep -q 'tests/install.sh' "$ci"
 grep -q 'tests/package.sh' "$ci"
 grep -q 'tests/docs.sh' "$ci"
 grep -q 'tests/workflows.sh' "$ci"
 grep -q 'x86_64-unknown-linux-musl' "$release"
+grep -q 'aarch64-unknown-linux-musl' "$release"
 grep -q 'aarch64-apple-darwin' "$release"
+grep -q 'x86_64-apple-darwin' "$release"
+grep -q 'x86_64-pc-windows-msvc' "$release"
 grep -q 'macos-15' "$release"
 grep -q 'SHA256SUMS' "$release"
 grep -q 'sha256sum' "$release"
+test -f "$root/install.ps1"
 grep -q 'tags:' "$release"
 grep -q 'workflow_dispatch' "$release"
 grep -Fq "github.event_name == 'push'" "$release"
@@ -52,6 +59,9 @@ if grep -Eqi 'VSCE_PAT|--pat|AZURE_CREDENTIAL' "$marketplace"; then
 fi
 
 if python3 -c 'import yaml' 2>/dev/null; then
-    python3 -c 'import sys, yaml; [yaml.safe_load(open(p)) for p in sys.argv[1:]]' "$ci" "$release"
+    python3 -c 'import sys, yaml; [yaml.safe_load(open(p)) for p in sys.argv[1:]]' \
+        "$ci" "$release" \
+        "$root/.github/ISSUE_TEMPLATE/bug_report.yml" \
+        "$root/.github/ISSUE_TEMPLATE/feature_request.yml"
 fi
 echo "workflow checks passed"

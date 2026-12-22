@@ -38,4 +38,27 @@ if grep -Fq 'working name collides' "$design"; then
     exit 1
 fi
 grep -Fq 'former name' "$design"
+if grep -Fq 'not published to the Marketplace' "$readme"; then
+    echo "README still claims the VS Code extension is unpublished" >&2
+    exit 1
+fi
+for required in \
+    "$root/CONTRIBUTING.md" \
+    "$root/SECURITY.md" \
+    "$root/install.ps1" \
+    "$root/.github/ISSUE_TEMPLATE/bug_report.yml" \
+    "$root/.github/ISSUE_TEMPLATE/feature_request.yml" \
+    "$root/.github/PULL_REQUEST_TEMPLATE.md" \
+    "$root/docs/launch/show-hn.md" \
+    "$root/docs/launch/reddit.md" \
+    "$root/docs/launch/social-and-cn-blog.md"
+do
+    test -f "$required" || { echo "missing required file: $required" >&2; exit 1; }
+done
+grep -Fq 'agloss mcp' "$readme"
+grep -Fq 'agloss hook' "$readme"
+grep -Fq 'agloss diff' "$readme"
+grep -Fq 'agloss check' "$readme"
+grep -Fq 'agloss summary' "$readme"
+grep -Fq 'install.ps1' "$readme"
 echo "docs checks passed"

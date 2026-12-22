@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BridgeError,
+  missingBinaryHelp,
   parseLastJson,
   runBridge,
 } from "../src/bridge";
@@ -46,5 +47,15 @@ describe("bridge envelope parsing", () => {
     ).rejects.toMatchObject({
       code: "not_found",
     } satisfies Partial<BridgeError>);
+  });
+
+  it("formats platform-specific install hints when binary is missing", () => {
+    const win = missingBinaryHelp("agloss", "win32");
+    expect(win).toContain("install.ps1");
+    expect(win).toContain("agentgloss.path");
+
+    const unix = missingBinaryHelp("agloss", "linux");
+    expect(unix).toContain("install.sh");
+    expect(unix).toContain("agentgloss.path");
   });
 });

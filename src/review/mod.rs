@@ -841,11 +841,58 @@ fn normalize_needle(needle: &str) -> String {
     out
 }
 
+fn is_cjk(ch: char) -> bool {
+    matches!(
+        ch as u32,
+        0x3040..=0x30FF // Hiragana & Katakana
+            | 0x3400..=0x4DBF // CJK Unified Ideographs Extension A
+            | 0x4E00..=0x9FFF // CJK Unified Ideographs
+            | 0xAC00..=0xD7AF // Hangul Syllables
+            | 0xF900..=0xFAFF // CJK Compatibility Ideographs
+            | 0x20000..=0x2A6DF // CJK Extension B
+    )
+}
+
 fn token_set(text: &str) -> HashSet<String> {
-    text.split(|ch: char| !ch.is_alphanumeric())
-        .filter(|token| !token.is_empty())
-        .map(|token| token.to_lowercase())
-        .collect()
+    let mut tokens = HashSet::new();
+    let mut latin = String::new();
+    let mut cjk_run: Vec<char> = Vec::new();
+
+    let flush_latin = |buf: &mut String, out: &mut HashSet<String>| {
+        if !buf.is_empty() {
+            out.insert(buf.to_lowercase());
+            buf.clear();
+        }
+    };
+    let flush_cjk = |run: &mut Vec<char>, out: &mut HashSet<String>| {
+        if run.len() == 1 {
+            out.insert(run[0].to_string());
+        } else if run.len() > 1 {
+            for pair in run.windows(2) {
+                let mut gram = String::with_capacity(pair[0].len_utf8() + pair[1].len_utf8());
+                gram.push(pair[0]);
+                gram.push(pair[1]);
+                out.insert(gram);
+            }
+        }
+        run.clear();
+    };
+
+    for ch in text.chars() {
+        if is_cjk(ch) {
+            flush_latin(&mut latin, &mut tokens);
+            cjk_run.push(ch);
+        } else if ch.is_alphanumeric() {
+            flush_cjk(&mut cjk_run, &mut tokens);
+            latin.push(ch);
+        } else {
+            flush_latin(&mut latin, &mut tokens);
+            flush_cjk(&mut cjk_run, &mut tokens);
+        }
+    }
+    flush_latin(&mut latin, &mut tokens);
+    flush_cjk(&mut cjk_run, &mut tokens);
+    tokens
 }
 
 fn jaccard(left: &HashSet<String>, right: &HashSet<String>) -> f64 {
@@ -1135,6 +1182,47 @@ mod tests {
         store.reanchor(&new);
         assert_eq!(store.items[0].status, ItemStatus::Stale);
         assert_eq!(store.stale_count(), 1);
+    }
+
+    #[test]
+    fn cjk_minor_edit_reanchors_via_block_fallback() {
+        let old = doc("# 架构设计\n\n系统采用单二进制本地架构并且不开放任何网络端口。\n");
+        let anchor = anchor_for(&old, "系统采用单二进制本地架构并且不开放任何网络端口。");
+        let mut store = ReviewStore::new("spec.md", old.hash.clone());
+        store.add_comment(anchor, "确认无需监听端口");
+
+        let new = doc("# 架构设计\n\n系统采用单二进制离线架构并且不开放任何网络端口。\n");
+        store.reanchor(&new);
+        let item = &store.items[0];
+        assert_eq!(item.status, ItemStatus::Open);
+        assert_eq!(item.history.last().unwrap().method, "block");
+        assert!(new.source[item.anchor.range()].contains("离线架构"));
+    }
+
+    #[test]
+    fn cjk_major_rewrite_goes_stale() {
+        let old = doc("# 架构设计\n\n系统采用单二进制本地架构并且不开放任何网络端口。\n");
+        let anchor = anchor_for(&old, "系统采用单二进制本地架构并且不开放任何网络端口。");
+        let mut store = ReviewStore::new("spec.md", old.hash.clone());
+        store.add_comment(anchor, "旧批注");
+
+        let new = doc("# 架构设计\n\n明天下午三点在会议室讨论前端视觉规范。\n");
+        store.reanchor(&new);
+        assert_eq!(store.items[0].status, ItemStatus::Stale);
+    }
+
+    #[test]
+    fn mixed_cjk_and_latin_tokens_reanchor() {
+        let old = doc("# Plan\n\n使用 Rust 和 ratatui 构建高性能终端界面。\n");
+        let anchor = anchor_for(&old, "使用 Rust 和 ratatui 构建高性能终端界面。");
+        let mut store = ReviewStore::new("spec.md", old.hash.clone());
+        store.add_comment(anchor, "check");
+
+        let new = doc("# Plan\n\n使用 Rust 和 ratatui 构建超高性能终端界面。\n");
+        store.reanchor(&new);
+        let item = &store.items[0];
+        assert_eq!(item.status, ItemStatus::Open);
+        assert_eq!(item.history.last().unwrap().method, "block");
     }
 
     #[test]

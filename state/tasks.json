@@ -323,7 +323,7 @@
       "id": "MDREVIEW-15",
       "title": "Core polish: CJK re-anchor, media LRU cache, cross-platform CI and Windows installer",
       "spec": "specs/013-core-polish-and-cross-platform.md",
-      "status": "pending",
+      "status": "done",
       "priority": 15,
       "depends_on": [
         "MDREVIEW-14"
@@ -341,7 +341,7 @@
           "full gate passes"
         ]
       },
-      "completed_at": null
+      "completed_at": "2026-12-22T13:36:53Z"
     },
     {
       "id": "MDREVIEW-16",

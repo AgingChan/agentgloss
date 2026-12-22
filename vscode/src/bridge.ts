@@ -143,6 +143,17 @@ export function parseLastJson(stdout: string): unknown {
   return null;
 }
 
+export function missingBinaryHelp(
+  binary: string,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  const installHint =
+    platform === "win32"
+      ? "Install via `irm https://raw.githubusercontent.com/AgingChan/agentgloss/main/install.ps1 | iex`"
+      : "Install via `curl -fsSL https://raw.githubusercontent.com/AgingChan/agentgloss/main/install.sh | sh`";
+  return `agloss binary not found: ${binary}. ${installHint} or set agentgloss.path.`;
+}
+
 export function runBridge(
   binary: string,
   args: string[],
@@ -175,10 +186,7 @@ export function runBridge(
       finish(() => {
         if (error.code === "ENOENT") {
           reject(
-            new BridgeError(
-              "not_found",
-              `agloss binary not found: ${binary}. Set agentgloss.path to the installed binary.`,
-            ),
+            new BridgeError("not_found", missingBinaryHelp(binary)),
           );
         } else {
           reject(new BridgeError("spawn_error", error.message));

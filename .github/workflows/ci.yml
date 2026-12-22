@@ -18,10 +18,20 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --all-features -- -D warnings
       - run: cargo test --all-features
+      - run: sh tests/harness.sh
       - run: sh tests/package.sh
       - run: sh tests/install.sh
       - run: sh tests/docs.sh
       - run: sh tests/workflows.sh
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - run: cargo test --all-features --target x86_64-pc-windows-msvc
 
   vscode:
     runs-on: ubuntu-latest

@@ -205,3 +205,13 @@
 - Made `scripts/env.sh` portable across standard Linux/macOS toolchains (retaining conda `rustbuild` compatibility).
 - Upgraded `harness/gate.sh` to enforce task DAG/spec traceability, shell syntax, Rust+TS placeholders, Rust fmt/clippy/tests, all contract shell suites, and VS Code TypeScript/Vitest checks.
 - Added `harness/tdd-check.sh` and `tests/harness.sh`; full SDLC gate passes.
+
+## 2026-12-22 — Session 25: Core polish & cross-platform distribution (MDREVIEW-15)
+
+- Upgraded `token_set` in `src/review/mod.rs` with CJK/Kana/Hangul bigrams alongside Latin word tokens; added 3 CJK/mixed re-anchor tests.
+- Added bounded LRU cache eviction (capacity 64, configurable via `with_cache_capacity`) to `MediaManager` in `src/media.rs`; added eviction unit test.
+- Gated `signal-hook` under `[target.'cfg(unix)'.dependencies]` in `Cargo.toml` for Windows MSVC portability.
+- Expanded `.github/workflows/ci.yml` (Windows test job + `tests/harness.sh`) and `.github/workflows/release.yml` (5 targets: Linux x86_64/arm64, macOS arm64/x86_64, Windows x86_64 `.zip`).
+- Updated `install.sh` for multi-arch Unix and added `install.ps1` with SHA-256 verification.
+- Added platform-aware `missingBinaryHelp` and actionable Open Settings / Install Guide notifications in the VS Code extension; cleaned outdated README limitations.
+- Full SDLC gate passes (196 Rust + 36 VS Code tests).

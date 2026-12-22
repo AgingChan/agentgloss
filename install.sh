@@ -46,7 +46,7 @@ case "$(uname -s)" in
     Darwin) os=Darwin ;;
     *)
         echo "install.sh: unsupported operating system: $(uname -s)" >&2
-        echo "Supported: Linux x86_64, macOS Apple Silicon" >&2
+        echo "Supported: Linux (x86_64, arm64), macOS (arm64, x86_64). On Windows, use install.ps1." >&2
         exit 1
         ;;
 esac
@@ -56,17 +56,19 @@ case "$(uname -m)" in
     arm64|aarch64) arch=arm64 ;;
     *)
         echo "install.sh: unsupported architecture: $(uname -m)" >&2
-        echo "Supported: Linux x86_64, macOS Apple Silicon" >&2
+        echo "Supported: Linux (x86_64, arm64), macOS (arm64, x86_64)" >&2
         exit 1
         ;;
 esac
 
 case "$os-$arch" in
     Linux-x86_64) target=x86_64-unknown-linux-musl ;;
+    Linux-arm64) target=aarch64-unknown-linux-musl ;;
     Darwin-arm64) target=aarch64-apple-darwin ;;
+    Darwin-x86_64) target=x86_64-apple-darwin ;;
     *)
         echo "install.sh: unsupported platform: $os $arch" >&2
-        echo "Supported: Linux x86_64, macOS Apple Silicon" >&2
+        echo "Supported: Linux (x86_64, arm64), macOS (arm64, x86_64)" >&2
         exit 1
         ;;
 esac

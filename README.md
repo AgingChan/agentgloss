@@ -365,10 +365,10 @@ tmux send-keys -t agentgloss q
 ## Known limitations
 
 - The former name `mdreview` collides with an existing Python/Textual project.
-- Media cache is in-memory; disk caching and an LRU bound are deferred.
+- Media cache is in-memory with a bounded LRU capacity (64 entries); disk caching is deferred.
 - `mermaid-rs-renderer` is pre-1.0; use `mmdc` for official fidelity.
-- Remote image fetching, ACP/MCP, CI gating, comment threads, and full Vim emulation are out of scope; remote URLs render as link-styled text.
-- VS Code rendered selections are block/paragraph level; use the source-editor commands for exact lines. Custom sidecar paths are not configurable in the webview, and the extension is not published to the Marketplace.
+- Remote image fetching, CI gating, comment threads, and full Vim emulation are out of scope; remote URLs render as link-styled text.
+- VS Code rendered selections are block/paragraph level; use the source-editor commands for exact lines. Custom sidecar paths are not configurable in the webview.
 - `loop.sh`, `plan.sh`, and `qa.sh` require a `claude` CLI on PATH. `init.sh`, `gate.sh`, and `report.sh` do not.
 
 ## License

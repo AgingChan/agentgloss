@@ -11,7 +11,7 @@ use ratatui_image::Resize;
 use ratatui_image::picker::{Picker, ProtocolType};
 use ratatui_image::sliced::SlicedProtocol;
 use sha2::{Digest, Sha256};
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -25,6 +25,7 @@ const MAX_FILE_BYTES: u64 = 50 * 1024 * 1024;
 const MAX_DIMENSION: u32 = 10_000;
 const MAX_PIXELS: u64 = 40_000_000;
 const CACHE_VERSION: u32 = 1;
+const DEFAULT_CACHE_CAPACITY: usize = 64;
 
 type StampKey = (PathBuf, u128, u64);
 
@@ -44,7 +45,9 @@ pub struct MediaManager {
     engine: MermaidEngine,
     theme: Theme,
     cache_dir: PathBuf,
+    cache_capacity: usize,
     protocols: HashMap<MediaKey, SlicedProtocol>,
+    lru_order: VecDeque<MediaKey>,
     errors: HashMap<MediaKey, String>,
     pending: HashSet<MediaKey>,
     hash_cache: HashMap<PathBuf, (u128, u64, String)>,
@@ -58,6 +61,10 @@ pub struct MediaManager {
 
 impl MediaManager {
     pub fn new(options: &TuiOptions) -> Self {
+        Self::with_cache_capacity(options, DEFAULT_CACHE_CAPACITY)
+    }
+
+    pub fn with_cache_capacity(options: &TuiOptions, capacity: usize) -> Self {
         let (tx, rx) = mpsc::channel();
         let (stamp_tx, stamp_rx) = mpsc::channel();
         Self {
@@ -65,7 +72,9 @@ impl MediaManager {
             engine: options.mermaid_engine,
             theme: options.theme,
             cache_dir: options.cache_dir.clone(),
+            cache_capacity: capacity.max(1),
             protocols: HashMap::new(),
+            lru_order: VecDeque::new(),
             errors: HashMap::new(),
             pending: HashSet::new(),
             hash_cache: HashMap::new(),
@@ -145,6 +154,37 @@ impl MediaManager {
         self.protocols.get(key)
     }
 
+    pub fn touch(&mut self, key: &str) {
+        if !self.protocols.contains_key(key) {
+            return;
+        }
+        if let Some(position) = self.lru_order.iter().position(|entry| entry == key) {
+            self.lru_order.remove(position);
+        }
+        self.lru_order.push_back(key.to_string());
+    }
+
+    pub fn cached_len(&self) -> usize {
+        self.protocols.len()
+    }
+
+    fn insert_protocol(&mut self, key: MediaKey, protocol: SlicedProtocol) {
+        if self.protocols.contains_key(&key) {
+            self.protocols.insert(key.clone(), protocol);
+            self.touch(&key);
+            return;
+        }
+        while self.protocols.len() >= self.cache_capacity {
+            if let Some(evicted) = self.lru_order.pop_front() {
+                self.protocols.remove(&evicted);
+            } else {
+                break;
+            }
+        }
+        self.lru_order.push_back(key.clone());
+        self.protocols.insert(key, protocol);
+    }
+
     pub fn error(&self, key: &str) -> Option<&str> {
         self.errors.get(key).map(String::as_str)
     }
@@ -166,7 +206,7 @@ impl MediaManager {
             self.pending.remove(&result.key);
             match result.result {
                 Ok(protocol) => {
-                    self.protocols.insert(result.key, protocol);
+                    self.insert_protocol(result.key, protocol);
                 }
                 Err(error) => {
                     self.errors.insert(result.key, error);
@@ -211,6 +251,7 @@ impl MediaManager {
             stamp
         );
         if self.known(&key) || stamp.starts_with("pending:") {
+            self.touch(&key);
             return key;
         }
         self.pending.insert(key.clone());
@@ -253,6 +294,7 @@ impl MediaManager {
             font.height
         );
         if self.known(&key) {
+            self.touch(&key);
             return key;
         }
         self.pending.insert(key.clone());
@@ -336,6 +378,7 @@ impl MediaManager {
     pub fn clear_encodings(&mut self) {
         self.generation = self.generation.wrapping_add(1);
         self.protocols.clear();
+        self.lru_order.clear();
         self.errors.clear();
         self.pending.clear();
     }
@@ -1124,6 +1167,32 @@ mod tests {
             .expect("image aspect");
         let expected = (2.0 / font.width as f64) / (2.0 / font.height as f64);
         assert!((aspect - expected).abs() < 1e-6, "{aspect} vs {expected}");
+    }
+
+    #[test]
+    fn lru_cache_evicts_least_recently_used_encoding() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut media = MediaManager::with_cache_capacity(&options(dir.path()), 2);
+        let k1 = media.ensure_mermaid("flowchart LR\nA-->B\n", (40, 8));
+        assert!(media.wait_for(&k1, Duration::from_secs(10)));
+        let k2 = media.ensure_mermaid("flowchart LR\nB-->C\n", (40, 8));
+        assert!(media.wait_for(&k2, Duration::from_secs(10)));
+
+        // Touch k1 so k2 becomes the least-recently-used entry.
+        media.touch(&k1);
+        assert!(media.get(&k1).is_some());
+        assert!(media.get(&k2).is_some());
+
+        let k3 = media.ensure_mermaid("flowchart LR\nC-->D\n", (40, 8));
+        assert!(media.wait_for(&k3, Duration::from_secs(10)));
+
+        assert!(media.get(&k1).is_some(), "recently touched k1 should stay");
+        assert!(media.get(&k3).is_some(), "newly inserted k3 should stay");
+        assert!(
+            media.get(&k2).is_none(),
+            "least-recently-used k2 should be evicted"
+        );
+        assert_eq!(media.cached_len(), 2);
     }
 
     #[test]

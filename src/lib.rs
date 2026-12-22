@@ -3,6 +3,8 @@ pub mod bridge;
 pub mod cli;
 pub mod config;
 pub mod document;
+pub mod hook;
+pub mod mcp;
 pub mod media;
 pub mod review;
 pub mod sanitize;

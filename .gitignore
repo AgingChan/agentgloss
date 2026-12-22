@@ -3,6 +3,7 @@
 *.review.json.lock
 *.review.json.bak.*
 
+.agentgloss/
 .claude/
 .superpowers/
 

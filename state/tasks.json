@@ -347,7 +347,7 @@
       "id": "MDREVIEW-16",
       "title": "Zero-friction Agent integration: stdio MCP server, Claude Plan hook, Agent Skills",
       "spec": "specs/014-mcp-hooks-and-skills.md",
-      "status": "pending",
+      "status": "done",
       "priority": 16,
       "depends_on": [
         "MDREVIEW-15"
@@ -363,7 +363,7 @@
           "zero-network and no open ports verified"
         ]
       },
-      "completed_at": null
+      "completed_at": "2026-12-22T13:41:12Z"
     },
     {
       "id": "MDREVIEW-17",

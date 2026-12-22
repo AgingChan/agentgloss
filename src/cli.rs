@@ -4,6 +4,7 @@ use crate::agent;
 use crate::bridge::BridgeArgs;
 use crate::config::{Config, Keys, Protocol, Theme};
 use crate::document::Document;
+use crate::hook::HookArgs;
 use crate::review::export::{export_exit_code, export_json, export_prompt, status_label};
 use crate::review::{ReviewStore, StoreLock, sidecar_path};
 use crate::tui::{self, TuiOptions};
@@ -55,8 +56,12 @@ pub enum Command {
         #[arg(long)]
         sidecar: Option<PathBuf>,
     },
-    /// Install an agent integration recipe.
+    /// Install an agent integration recipe, skill, or hook.
     Install(InstallArgs),
+    /// Run a local stdio MCP server (JSON-RPC 2.0, zero open ports).
+    Mcp,
+    /// Run an agent lifecycle hook adapter (e.g. Claude Code ExitPlanMode).
+    Hook(HookArgs),
     /// Internal JSON bridge for editor integrations.
     #[command(hide = true)]
     Bridge(BridgeArgs),
@@ -127,6 +132,7 @@ pub enum InstallAgent {
     Codex,
     Gemini,
     Generic,
+    Skill,
 }
 
 #[derive(Debug, Args)]
@@ -135,6 +141,12 @@ pub struct InstallArgs {
     pub agent: InstallAgent,
     #[arg(long, default_value = ".")]
     pub dir: PathBuf,
+    /// For Claude: register the ExitPlanMode PermissionRequest hook in settings.json.
+    #[arg(long)]
+    pub hook: bool,
+    /// With --hook: write to ~/.claude/settings.json instead of <dir>/.claude/settings.json.
+    #[arg(long)]
+    pub global: bool,
 }
 
 pub fn run() -> i32 {
@@ -174,6 +186,8 @@ fn dispatch(cli: Cli) -> anyhow::Result<i32> {
         Command::Status(args) => run_status(&args),
         Command::Resolve { file, ids, sidecar } => run_resolve(&file, &ids, sidecar.as_ref()),
         Command::Install(args) => run_install(&args),
+        Command::Mcp => crate::mcp::run(),
+        Command::Hook(args) => crate::hook::run(&args),
         Command::Bridge(args) => Ok(crate::bridge::run(&args)),
     }
 }
@@ -434,6 +448,17 @@ fn run_resolve(
 }
 
 fn run_install(args: &InstallArgs) -> anyhow::Result<i32> {
+    if args.hook {
+        if args.agent != InstallAgent::Claude {
+            anyhow::bail!("--hook is currently supported only for `agloss install claude --hook`");
+        }
+        let path = agent::install_claude_hook(&args.dir, args.global)?;
+        println!("Updated Claude Code hook in {}", path.display());
+        return Ok(EXIT_OK);
+    }
+    if args.global {
+        anyhow::bail!("--global can only be used together with --hook");
+    }
     let written = agent::install(args.agent, &args.dir)?;
     for path in written {
         println!("Wrote {}", path.display());

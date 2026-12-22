@@ -41,8 +41,95 @@ pub fn install(agent: InstallAgent, dir: &Path) -> anyhow::Result<Vec<PathBuf>> 
             write_file(&path, &generic_recipe())?;
             written.push(path);
         }
+        InstallAgent::Skill => {
+            let path = dir
+                .join(".agents")
+                .join("skills")
+                .join("agentgloss-review")
+                .join("SKILL.md");
+            write_file(&path, &agent_skill_recipe())?;
+            written.push(path);
+        }
     }
     Ok(written)
+}
+
+pub fn install_claude_hook(dir: &Path, global: bool) -> anyhow::Result<PathBuf> {
+    let base = if global {
+        dirs::home_dir()
+            .ok_or_else(|| anyhow::anyhow!("cannot determine home directory for --global"))?
+    } else {
+        dir.to_path_buf()
+    };
+    let settings_path = base.join(".claude").join("settings.json");
+    let mut root: serde_json::Value = if settings_path.exists() {
+        let raw = std::fs::read_to_string(&settings_path)?;
+        if raw.trim().is_empty() {
+            serde_json::json!({})
+        } else {
+            serde_json::from_str(&raw).map_err(|error| {
+                anyhow::anyhow!(
+                    "cannot parse {} as JSON before adding hook: {error}",
+                    settings_path.display()
+                )
+            })?
+        }
+    } else {
+        serde_json::json!({})
+    };
+
+    let obj = root
+        .as_object_mut()
+        .ok_or_else(|| anyhow::anyhow!("{} must contain a JSON object", settings_path.display()))?;
+    let hooks = obj
+        .entry("hooks")
+        .or_insert_with(|| serde_json::json!({}))
+        .as_object_mut()
+        .ok_or_else(|| {
+            anyhow::anyhow!("'hooks' in {} must be an object", settings_path.display())
+        })?;
+    let perm = hooks
+        .entry("PermissionRequest")
+        .or_insert_with(|| serde_json::json!([]))
+        .as_array_mut()
+        .ok_or_else(|| {
+            anyhow::anyhow!(
+                "'hooks.PermissionRequest' in {} must be an array",
+                settings_path.display()
+            )
+        })?;
+
+    let already_installed = perm.iter().any(|group| {
+        group.get("matcher").and_then(serde_json::Value::as_str) == Some("ExitPlanMode")
+            && group
+                .get("hooks")
+                .and_then(serde_json::Value::as_array)
+                .is_some_and(|list| {
+                    list.iter().any(|entry| {
+                        entry
+                            .get("command")
+                            .and_then(serde_json::Value::as_str)
+                            .is_some_and(|cmd| cmd.contains("agloss hook claude-plan"))
+                    })
+                })
+    });
+
+    if !already_installed {
+        perm.push(serde_json::json!({
+            "matcher": "ExitPlanMode",
+            "hooks": [
+                {
+                    "type": "command",
+                    "command": "agloss hook claude-plan",
+                    "timeout": 345600
+                }
+            ]
+        }));
+    }
+
+    let formatted = format!("{}\n", serde_json::to_string_pretty(&root)?);
+    write_file(&settings_path, &formatted)?;
+    Ok(settings_path)
 }
 
 fn write_file(path: &Path, content: &str) -> anyhow::Result<()> {
@@ -226,7 +313,48 @@ When the user asks to review a spec or plan:\n\n\
     )
 }
 
+fn agent_skill_recipe() -> String {
+    String::from(
+        "---\n\
+name: agentgloss-review\n\
+description: Request, collect, and resolve structured human review feedback on Markdown specs, plans, and local Git diffs using AgentGloss (CLI or local stdio MCP).\n\
+---\n\
+\n\
+# AgentGloss Review Skill\n\
+\n\
+Use AgentGloss whenever a human should review a long Markdown spec, implementation plan, or local code diff before proceeding.\n\
+\n\
+## Option A — MCP (preferred when `agloss mcp` is connected)\n\
+\n\
+1. Call `request_review` with `{ \"file\": \"<path>\" }`.\n\
+2. Ask the human to review in their terminal (`agloss review <path>`) or VS Code (**Agent Gloss: Open Review**).\n\
+3. Call `wait_for_signoff` (or `export_review` after signoff) to collect anchored comments and suggested edits.\n\
+4. Revise the document to address every open item, then call `resolve_items` with the fixed item IDs.\n\
+\n\
+## Option B — CLI\n\
+\n\
+1. Run `agloss request <file>`.\n\
+2. Ask the human to run `agloss review <file>` (or `agloss review <file> --tmux` inside tmux, or open it in VS Code).\n\
+3. Run `agloss export <file>` (or `agloss wait <file>`) after signoff.\n\
+4. Address every open comment and suggested edit, then run `agloss resolve <file> <ids>`.\n\
+5. Do not edit the document while the human is reviewing it.\n",
+    )
+}
+
 pub fn run_tmux(args: &ReviewArgs) -> anyhow::Result<i32> {
+    let code = run_tmux_inner(args)?;
+    if args.detach || code == EXIT_ABORTED {
+        return Ok(code);
+    }
+    let sidecar = review_sidecar(args);
+    print_review_result(&args.file, &sidecar)
+}
+
+pub(crate) fn run_tmux_silent(args: &ReviewArgs) -> anyhow::Result<i32> {
+    run_tmux_inner(args)
+}
+
+fn run_tmux_inner(args: &ReviewArgs) -> anyhow::Result<i32> {
     if std::env::var_os("TMUX").is_none() {
         anyhow::bail!(
             "not inside tmux; run `agloss review {}` in your terminal instead",
@@ -264,7 +392,6 @@ pub fn run_tmux(args: &ReviewArgs) -> anyhow::Result<i32> {
     }
 
     let title = format!("agloss: {}", args.file.display());
-    let sidecar = review_sidecar(args);
     let result_file = tui_result_path();
     let popup_command = format!(
         "AGENTGLOSS_RESULT_FILE={} {}",
@@ -312,7 +439,11 @@ pub fn run_tmux(args: &ReviewArgs) -> anyhow::Result<i32> {
     if code == EXIT_TUI_ABORTED {
         return Ok(EXIT_ABORTED);
     }
-    print_review_result(&args.file, &sidecar)
+    Ok(if code == EXIT_TUI_APPROVED {
+        EXIT_OK
+    } else {
+        EXIT_FEEDBACK
+    })
 }
 
 fn review_sidecar(args: &ReviewArgs) -> PathBuf {

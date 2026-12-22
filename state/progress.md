@@ -215,3 +215,10 @@
 - Updated `install.sh` for multi-arch Unix and added `install.ps1` with SHA-256 verification.
 - Added platform-aware `missingBinaryHelp` and actionable Open Settings / Install Guide notifications in the VS Code extension; cleaned outdated README limitations.
 - Full SDLC gate passes (196 Rust + 36 VS Code tests).
+
+## 2026-12-22 — Session 26: Stdio MCP server, Plan-Mode hook & Agent Skills (MDREVIEW-16)
+
+- Implemented zero-port stdio MCP JSON-RPC 2.0 server (`agloss mcp` in `src/mcp.rs`) exposing `request_review`, `get_review_status`, `export_review`, `resolve_items`, and `wait_for_signoff`.
+- Implemented Claude Code `ExitPlanMode` `PermissionRequest` hook adapter (`agloss hook claude-plan` in `src/hook.rs`) supporting deterministic per-session plan materialization (preserving multi-round re-anchoring), `auto|tmux|vscode|wait` surfaces, standard allow/deny JSON envelopes, and safe non-approving fallback on abort/timeout.
+- Extended `agloss install` with `claude --hook [--global]` (idempotent non-destructive `settings.json` merge) and `skill` (`.agents/skills/agentgloss-review/SKILL.md`).
+- Added `tests/mcp.rs` (4 integration tests) and `tests/hook.rs` (5 integration tests) plus unit tests; 210 Rust + 36 VS Code tests pass with `clippy -D warnings`.

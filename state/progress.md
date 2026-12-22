@@ -222,3 +222,11 @@
 - Implemented Claude Code `ExitPlanMode` `PermissionRequest` hook adapter (`agloss hook claude-plan` in `src/hook.rs`) supporting deterministic per-session plan materialization (preserving multi-round re-anchoring), `auto|tmux|vscode|wait` surfaces, standard allow/deny JSON envelopes, and safe non-approving fallback on abort/timeout.
 - Extended `agloss install` with `claude --hook [--global]` (idempotent non-destructive `settings.json` merge) and `skill` (`.agents/skills/agentgloss-review/SKILL.md`).
 - Added `tests/mcp.rs` (4 integration tests) and `tests/hook.rs` (5 integration tests) plus unit tests; 210 Rust + 36 VS Code tests pass with `clippy -D warnings`.
+
+## 2026-12-22 — Session 27: Living Spec CI gate & local Git diff code review (MDREVIEW-17)
+
+- Implemented `agloss check <files...> [--json] [--sidecar]` in `src/cli.rs` for hash-bound CI approval gating (exit 0 all approved, 10 pending/feedback/invalidated, 2 error/corrupt).
+- Implemented `agloss summary <file> [--format markdown|json]` for PR-ready review signoff cards.
+- Implemented `agloss diff [target] [--staged] [--out] [--no-tui]` (`src/diff.rs`) to render local Git diffs (working tree, staged, or commit ranges) into structured Markdown with dynamic backtick fences, summary stats, and full multi-round `ReviewStore` re-anchoring across code revisions.
+- Added `prepare_diff_review` tool to `agloss mcp` (`src/mcp.rs`).
+- Added `tests/living_spec.rs` (4 integration tests), `tests/diff.rs` (4 integration tests), and unit tests in `src/diff.rs`; full SDLC gate passes (221 Rust + 36 VS Code tests).

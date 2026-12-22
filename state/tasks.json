@@ -369,7 +369,7 @@
       "id": "MDREVIEW-17",
       "title": "Living Spec CI gate (check/summary) and local Git diff code review (diff)",
       "spec": "specs/015-living-spec-and-diff-review.md",
-      "status": "pending",
+      "status": "done",
       "priority": 17,
       "depends_on": [
         "MDREVIEW-16"
@@ -384,7 +384,7 @@
           "multi-round code diff re-anchoring"
         ]
       },
-      "completed_at": null
+      "completed_at": "2026-12-22T13:44:47Z"
     },
     {
       "id": "MDREVIEW-18",

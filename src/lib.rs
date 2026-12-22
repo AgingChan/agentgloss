@@ -2,6 +2,7 @@ pub mod agent;
 pub mod bridge;
 pub mod cli;
 pub mod config;
+pub mod diff;
 pub mod document;
 pub mod hook;
 pub mod mcp;

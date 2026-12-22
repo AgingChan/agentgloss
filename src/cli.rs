@@ -62,6 +62,12 @@ pub enum Command {
     Mcp,
     /// Run an agent lifecycle hook adapter (e.g. Claude Code ExitPlanMode).
     Hook(HookArgs),
+    /// Verify spec files have valid, up-to-date approvals (for CI gating).
+    Check(CheckArgs),
+    /// Emit a PR-ready Markdown or JSON review signoff summary.
+    Summary(SummaryArgs),
+    /// Review local Git diffs in the TUI or materialize a reviewable diff Markdown file.
+    Diff(DiffArgs),
     /// Internal JSON bridge for editor integrations.
     #[command(hide = true)]
     Bridge(BridgeArgs),
@@ -126,6 +132,58 @@ pub struct StatusArgs {
     pub sidecar: Option<PathBuf>,
 }
 
+#[derive(Debug, Args)]
+pub struct CheckArgs {
+    #[arg(required = true)]
+    pub files: Vec<PathBuf>,
+    #[arg(long)]
+    pub json: bool,
+    #[arg(long)]
+    pub sidecar: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum SummaryFormat {
+    Markdown,
+    Json,
+}
+
+#[derive(Debug, Args)]
+pub struct SummaryArgs {
+    pub file: PathBuf,
+    #[arg(long, value_enum, default_value_t = SummaryFormat::Markdown)]
+    pub format: SummaryFormat,
+    #[arg(long)]
+    pub sidecar: Option<PathBuf>,
+}
+
+#[derive(Debug, Args)]
+pub struct DiffArgs {
+    /// Optional git diff target or range (e.g. HEAD~1, main...HEAD).
+    pub target: Option<String>,
+    /// Review staged changes (`git diff --cached`).
+    #[arg(long)]
+    pub staged: bool,
+    /// Write the generated diff Markdown file to a custom path.
+    #[arg(long)]
+    pub out: Option<PathBuf>,
+    /// Materialize the diff Markdown and print handoff commands without opening the TUI.
+    #[arg(long)]
+    pub no_tui: bool,
+    #[arg(long, value_enum)]
+    pub keys: Option<Keys>,
+    #[arg(long)]
+    pub no_mouse: bool,
+    #[arg(long, value_enum)]
+    pub protocol: Option<Protocol>,
+    #[arg(long, value_enum)]
+    pub theme: Option<Theme>,
+    #[arg(long)]
+    pub tmux: bool,
+    #[arg(long)]
+    pub detach: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum InstallAgent {
     Claude,
@@ -188,6 +246,9 @@ fn dispatch(cli: Cli) -> anyhow::Result<i32> {
         Command::Install(args) => run_install(&args),
         Command::Mcp => crate::mcp::run(),
         Command::Hook(args) => crate::hook::run(&args),
+        Command::Check(args) => run_check(&args),
+        Command::Summary(args) => run_summary(&args),
+        Command::Diff(args) => run_diff(&args),
         Command::Bridge(args) => Ok(crate::bridge::run(&args)),
     }
 }
@@ -464,4 +525,202 @@ fn run_install(args: &InstallArgs) -> anyhow::Result<i32> {
         println!("Wrote {}", path.display());
     }
     Ok(EXIT_OK)
+}
+
+fn inspect_file_status(
+    file: &Path,
+    sidecar_override: Option<&PathBuf>,
+) -> anyhow::Result<(Document, Option<ReviewStore>, &'static str, bool)> {
+    let document = Document::load(file)?;
+    let sidecar = chosen_sidecar(file, sidecar_override);
+    if !sidecar.exists() {
+        return Ok((document, None, "missing", false));
+    }
+    let store = ReviewStore::load(&sidecar)?;
+    let doc_changed = store.doc_hash != document.hash;
+    let approval_valid = store
+        .approval
+        .as_ref()
+        .is_some_and(|approval| approval.hash == document.hash)
+        && !store.has_feedback();
+    let status = if store.approval.is_some() && !approval_valid {
+        "invalidated"
+    } else if doc_changed {
+        "changed"
+    } else {
+        status_label(&store)
+    };
+    Ok((document, Some(store), status, approval_valid))
+}
+
+fn run_check(args: &CheckArgs) -> anyhow::Result<i32> {
+    if args.sidecar.is_some() && args.files.len() > 1 {
+        anyhow::bail!("--sidecar can only be used when checking a single file");
+    }
+
+    let mut all_ok = true;
+    let mut rows = Vec::with_capacity(args.files.len());
+
+    for file in &args.files {
+        let (document, store, status, approved) = inspect_file_status(file, args.sidecar.as_ref())?;
+        if !approved {
+            all_ok = false;
+        }
+        let round = store.as_ref().map_or(0, |s| s.round);
+        let open = store.as_ref().map_or(0, ReviewStore::open_count);
+        let stale = store.as_ref().map_or(0, ReviewStore::stale_count);
+        let resolved = store.as_ref().map_or(0, ReviewStore::resolved_count);
+        rows.push(serde_json::json!({
+            "file": file.display().to_string(),
+            "status": status,
+            "approved": approved,
+            "round": round,
+            "open": open,
+            "stale": stale,
+            "resolved": resolved,
+            "doc_hash": document.hash,
+        }));
+    }
+
+    if args.json {
+        let out = serde_json::json!({
+            "ok": all_ok,
+            "results": rows,
+        });
+        println!("{}", serde_json::to_string_pretty(&out)?);
+    } else {
+        for row in &rows {
+            let mark = if row["approved"].as_bool().unwrap_or(false) {
+                "PASS"
+            } else {
+                "FAIL"
+            };
+            println!(
+                "[{mark}] {} — status={} round={} open={} stale={}",
+                crate::sanitize::sanitize_terminal_text(row["file"].as_str().unwrap_or("")),
+                row["status"].as_str().unwrap_or("unknown"),
+                row["round"],
+                row["open"],
+                row["stale"],
+            );
+        }
+    }
+
+    Ok(if all_ok { EXIT_OK } else { EXIT_FEEDBACK })
+}
+
+fn run_summary(args: &SummaryArgs) -> anyhow::Result<i32> {
+    let (document, store_opt, status, approved) =
+        inspect_file_status(&args.file, args.sidecar.as_ref())?;
+    let short_hash = &document.hash[..document.hash.len().min(12)];
+    let round = store_opt.as_ref().map_or(0, |s| s.round);
+    let open = store_opt.as_ref().map_or(0, ReviewStore::open_count);
+    let stale = store_opt.as_ref().map_or(0, ReviewStore::stale_count);
+    let resolved = store_opt.as_ref().map_or(0, ReviewStore::resolved_count);
+    let approved_at = store_opt
+        .as_ref()
+        .filter(|_| approved)
+        .and_then(|s| s.approval.as_ref())
+        .map(|a| a.at.clone());
+
+    match args.format {
+        SummaryFormat::Json => {
+            let value = serde_json::json!({
+                "file": args.file.display().to_string(),
+                "status": status,
+                "approved": approved,
+                "round": round,
+                "doc_hash": document.hash,
+                "short_hash": short_hash,
+                "open": open,
+                "stale": stale,
+                "resolved": resolved,
+                "approved_at": approved_at,
+            });
+            println!("{}", serde_json::to_string_pretty(&value)?);
+        }
+        SummaryFormat::Markdown => {
+            let badge = status.to_ascii_uppercase();
+            let file_clean =
+                crate::sanitize::sanitize_terminal_text(&args.file.display().to_string())
+                    .into_owned();
+            let mut out = String::new();
+            out.push_str(&format!(
+                "### AgentGloss Review Summary — `{file_clean}`\n\n"
+            ));
+            out.push_str(&format!("- **Status**: **{badge}**\n"));
+            out.push_str(&format!("- **Round**: {round}\n"));
+            out.push_str(&format!("- **Document Hash**: `{short_hash}`\n"));
+            out.push_str(&format!(
+                "- **Items**: {open} open · {stale} stale · {resolved} resolved\n"
+            ));
+            if let Some(at) = &approved_at {
+                out.push_str(&format!(
+                    "- **Approved At**: {}\n",
+                    crate::sanitize::sanitize_terminal_text(at)
+                ));
+            }
+            if let Some(store) = &store_opt {
+                let resolved_items: Vec<_> = store
+                    .items
+                    .iter()
+                    .filter(|item| item.status == crate::review::ItemStatus::Resolved)
+                    .collect();
+                if !resolved_items.is_empty() {
+                    out.push_str("\n**Resolved items:**\n");
+                    for item in resolved_items {
+                        let first_line = item.body.lines().next().unwrap_or("").trim();
+                        let clean = crate::sanitize::sanitize_terminal_text(first_line);
+                        out.push_str(&format!("- `[{}]` {}\n", item.id, clean));
+                    }
+                }
+            }
+            print!("{out}");
+        }
+    }
+    Ok(EXIT_OK)
+}
+
+fn run_diff(args: &DiffArgs) -> anyhow::Result<i32> {
+    let cwd = std::env::current_dir()?;
+    let artifact = crate::diff::prepare_diff_review(&crate::diff::DiffOptions {
+        cwd,
+        target: args.target.clone(),
+        staged: args.staged,
+        out: args.out.clone(),
+    })?;
+
+    if !artifact.has_changes {
+        println!("No diff changes to review for scope '{}'.", artifact.scope);
+        return Ok(EXIT_OK);
+    }
+
+    if args.no_tui {
+        let display = agent::display_path(&artifact.path);
+        println!(
+            "Prepared diff review ({}, {} file(s)): {}",
+            artifact.scope,
+            artifact.files.len(),
+            artifact.path.display()
+        );
+        println!("Human: agloss review {display}");
+        println!("Agent: agloss export {display}   (or agloss wait {display})");
+        return Ok(EXIT_OK);
+    }
+
+    let review_args = ReviewArgs {
+        file: artifact.path,
+        keys: args.keys,
+        no_mouse: args.no_mouse,
+        protocol: args.protocol,
+        theme: args.theme,
+        sidecar: None,
+        tmux: args.tmux,
+        detach: args.detach,
+    };
+    if review_args.tmux || review_args.detach {
+        agent::run_tmux(&review_args)
+    } else {
+        run_review(&review_args, false)
+    }
 }

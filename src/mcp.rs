@@ -203,6 +203,19 @@ pub fn tool_definitions() -> Value {
                 },
                 "required": ["file"]
             }
+        },
+        {
+            "name": "prepare_diff_review",
+            "description": "Generate a reviewable Markdown diff artifact from local git changes and mark it requested for human code review.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "cwd": { "type": "string", "description": "Repository directory (default: current directory)." },
+                    "target": { "type": "string", "description": "Optional git diff target/range (e.g. HEAD~1, main...HEAD)." },
+                    "staged": { "type": "boolean", "description": "Diff only staged changes (default: false)." },
+                    "out": { "type": "string", "description": "Optional output Markdown path." }
+                }
+            }
         }
     ])
 }
@@ -214,12 +227,49 @@ fn call_tool(name: &str, args: &Value) -> Value {
         "export_review" => tool_export_review(args),
         "resolve_items" => tool_resolve_items(args),
         "wait_for_signoff" => tool_wait_for_signoff(args),
+        "prepare_diff_review" => tool_prepare_diff_review(args),
         _ => Err(anyhow::anyhow!("unknown tool: {name}")),
     };
     match result {
         Ok(text) => tool_ok(text),
         Err(error) => tool_err(format!("{error}")),
     }
+}
+
+fn tool_prepare_diff_review(args: &Value) -> anyhow::Result<String> {
+    let cwd = args
+        .get("cwd")
+        .and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
+    let target = args
+        .get("target")
+        .and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .map(String::from);
+    let staged = args.get("staged").and_then(Value::as_bool).unwrap_or(false);
+    let out = args
+        .get("out")
+        .and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .map(PathBuf::from);
+
+    let artifact = crate::diff::prepare_diff_review(&crate::diff::DiffOptions {
+        cwd,
+        target,
+        staged,
+        out,
+    })?;
+    let payload = json!({
+        "has_changes": artifact.has_changes,
+        "file": artifact.path.display().to_string(),
+        "scope": artifact.scope,
+        "branch": artifact.branch,
+        "files": artifact.files,
+        "human_command": format!("agloss review {}", agent::display_path(&artifact.path)),
+    });
+    Ok(serde_json::to_string_pretty(&payload)?)
 }
 
 fn required_file(args: &Value) -> anyhow::Result<PathBuf> {

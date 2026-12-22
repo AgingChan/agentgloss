@@ -1,0 +1,25 @@
+name: Feature Request
+description: Propose a new capability, agent integration, or workflow improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What review workflow friction are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the CLI, MCP, hook, TUI, or VS Code behavior you have in mind.
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Compatibility checks
+      options:
+        - label: Works locally without requiring outbound network calls or cloud services
+        - label: Compatible with the shared `*.review.json` sidecar workflow

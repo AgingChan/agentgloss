@@ -390,7 +390,7 @@
       "id": "MDREVIEW-18",
       "title": "Open-source branding, community health files, and launch kit",
       "spec": "specs/016-opensource-branding-and-launch.md",
-      "status": "pending",
+      "status": "done",
       "priority": 18,
       "depends_on": [
         "MDREVIEW-17"
@@ -408,7 +408,7 @@
           "launch drafts"
         ]
       },
-      "completed_at": null
+      "completed_at": "2026-12-22T13:47:21Z"
     }
   ]
 }

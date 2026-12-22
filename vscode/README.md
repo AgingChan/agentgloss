@@ -4,27 +4,29 @@
 
 # Agent Gloss for VS Code
 
-Review long Markdown specs and agent-generated plans inside VS Code with the
-same `*.review.json` sidecar as the AgentGloss terminal reviewer. The webview
-renders Markdown and Mermaid diagrams (bundled Mermaid v11), and every comment
-or suggested edit is stored by the Rust bridge so `agloss request`,
-`export`, `wait`, and `resolve` keep working unchanged.
+Review long Markdown specs, AI agent plans, and local Git diff artifacts inside
+VS Code with the exact same `*.review.json` sidecar as the AgentGloss terminal
+reviewer (`agloss`).
+
+- **Zero network, zero open ports**: runs locally via the stateless `agloss bridge`
+  CLI over stdin/stdout with strict webview CSP (`connect-src 'none'`).
+- **Crisp Mermaid v11 diagrams** with a full-screen zoom & pan viewer.
+- **Contents & Comments sidebars** for fast navigation across long specs.
+- **Seamless agent loop**: works alongside `agloss mcp`, `agloss hook claude-plan`,
+  `agloss diff`, `agloss check`, and `agloss review`.
 
 ## Requirements
 
 - VS Code 1.90 or newer.
-- The `agloss` binary with the hidden `bridge` command. The `agentgloss` alias
-  also works. Build it from this repository (`cargo build --release`) or
-  install a release that includes it.
+- The `agloss` CLI binary (macOS, Linux, or Windows):
+  - **macOS / Linux**: `curl -fsSL https://raw.githubusercontent.com/AgingChan/agentgloss/main/install.sh | sh`
+  - **Windows (PowerShell)**: `irm https://raw.githubusercontent.com/AgingChan/agentgloss/main/install.ps1 | iex`
+  - **Cargo**: `cargo install agentgloss`
 - A trusted workspace.
-- **Windows:** use VS Code Remote - WSL with the Linux binary installed inside
-  WSL. Native Windows extension hosts need a native `agloss.exe`, which is not
-  released yet; a WSL/Linux binary cannot be spawned from native Windows VS Code.
 
 ## Setup
 
-Put `agloss` on `PATH`, or set the machine-scoped `agentgloss.path` setting
-(the key is unchanged for compatibility) to the binary:
+Put `agloss` on `PATH`, or set the machine-scoped `agentgloss.path` setting:
 
 ```json
 {
@@ -32,106 +34,80 @@ Put `agloss` on `PATH`, or set the machine-scoped `agentgloss.path` setting
 }
 ```
 
-The extension never runs the binary in an untrusted workspace and spawns it
-with `execFile` (no shell).
-
-On Windows, connect VS Code to an x86_64 WSL2 distribution (Remote - WSL) and
-install the Linux binary there. The extension runs in the WSL remote and uses
-the same sidecar workflow as in the terminal.
+If `agloss` is not found, the extension shows an actionable prompt with direct
+**Open Settings** and **Install Guide** buttons. It never runs in an untrusted
+workspace and always spawns the binary directly without a shell.
 
 ## Use
 
-1. The agent runs `agloss request spec.md` (or open any Markdown file).
-2. Run **Agent Gloss: Open Review** from the Command Palette, the AgentGloss
-   annotation button in the editor title bar, the Explorer file context menu,
-   or the editor-tab context menu.
-3. Select rendered text or a block to comment or suggest an edit.
-4. Use the inline cards to edit, resolve, reopen, delete, or reattach stale
-   items.
-5. Choose **Sign off**. With open or stale items the review is sent as
-   feedback; otherwise the revision is approved.
-6. The agent runs `agloss export spec.md` or `agloss wait spec.md`.
+1. Open any Markdown spec, agent plan, or generated diff review (`agloss diff --no-tui`).
+2. Run **Agent Gloss: Open Review** from the editor title bar icon, Command Palette,
+   Explorer file context menu, or editor-tab context menu.
+3. Select rendered text or a block to add a comment or suggested edit.
+4. Use the inline cards or Comments sidebar to edit, resolve, reopen, delete, or
+   reattach stale items.
+5. Click **Sign off** — with open/stale items the review is sent as feedback;
+   otherwise the current document hash is approved.
+6. Your coding agent collects the structured review via `agloss mcp`,
+   `agloss hook claude-plan`, `agloss export`, or `agloss wait`.
 
-The webview reads the on-disk document. If the editor has unsaved changes it
-shows a banner and asks you to save before editing the review.
+The webview reads the on-disk document. If the editor has unsaved changes, a
+banner prompts you to save before mutating the review.
 
 ### Contents and comments sidebars
 
 On wide panels the review uses three columns. **Contents** on the left lists
-every heading in the document, highlights the section currently in view, and
-jumps to a heading when selected. **Comments** on the right lists every open,
-stale, and resolved comment and suggestion with its status and line range;
-selecting one scrolls the preview to its inline card, and the arrow button
-opens the Markdown editor at the anchored line. Toggle either sidebar from the
-summary bar; the choice is remembered. Narrow panels stack the sidebars above
-and below the document and start with both collapsed.
+every heading, highlights the active section while scrolling, and jumps on
+click. **Comments** on the right lists every open, stale, and resolved item with
+its status and line range; clicking an item scrolls to its inline card, and the
+source button reveals the anchored line in the Markdown editor. Both sidebars
+toggle from the summary bar and stack cleanly on narrow panels.
 
-### Diagram viewer
+### Full-screen Mermaid viewer
 
-Hover a rendered Mermaid diagram and use its expand button, or click the
-diagram itself, to open the full-screen viewer. Zoom with the toolbar buttons,
-the mouse wheel or trackpad, or `+`/`-`; press `0` to fit. Drag anywhere on the
-diagram to pan, use **1:1** for actual size, and press `Esc` or click the empty
-background to close. The diagram is vector-scaled, so labels stay crisp at any
-zoom level.
+Click any rendered Mermaid diagram (or its hover expand button) to open the
+full-screen vector viewer. Zoom with toolbar buttons, mouse wheel/trackpad, or
+`+`/`-`; press `0` to fit; drag to pan; click **1:1** for actual size; press
+`Esc` or click the backdrop to close.
 
 ### Exact line selections
 
-Rendered selections are block/paragraph level. For line-exact selections
-(including inside tables and code fences), select text in the normal Markdown
-editor and run **Agent Gloss: Comment on Selection** or **Agent Gloss: Suggest
-Edit for Selection** from the context menu. Source-editor suggestions accept a
-single-line replacement; use the rendered webview for multiline replacements.
+Rendered selections snap to annotated blocks/paragraphs. For line-exact
+selections (including inside tables and code fences), select text in the normal
+Markdown editor and run **Agent Gloss: Comment on Selection** or **Agent Gloss:
+Suggest Edit for Selection** from the context menu.
 
-## Modes and interoperability
+## Interoperability & Security
 
-- **TUI and webview are interchangeable.** Both write the sidecar; the open
-  panel refreshes when another front end changes it.
-- While a terminal `agloss review` session holds the sidecar lock, the
-  webview stays readable but cannot mutate.
-- Local images are shown when they live inside the document directory or a
-  workspace folder; remote images render as links.
-- Mermaid uses strict security mode. A diagram that fails to parse shows its
-  source instead.
+- **TUI and VS Code are interchangeable**: both read and write `<file>.review.json`,
+  and the webview refreshes automatically when another front end updates it.
+- While a terminal `agloss review` session holds the sidecar lock, the webview
+  stays readable and displays a clear lock notice.
+- Local images load only from the document directory or open workspace folders;
+  remote images render as links.
+- Mermaid runs in strict security mode; invalid diagrams fall back to source.
 
 ## Development
 
 ```sh
-npm install
+npm ci
 npm run check     # TypeScript
 npm test          # Vitest + jsdom
 npm run build     # esbuild bundles
 npm run package   # VSIX in this directory
 ```
 
-Install the VSIX with:
+Install from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=InnopiaPteLtd.agentgloss)
+or locally via `code --install-extension agentgloss-<version>.vsix --force`.
 
-```sh
-code --install-extension agentgloss-<version>.vsix --force
-```
+## Marketplace Publishing
 
-Or install `InnopiaPteLtd.agentgloss` from the Visual Studio Marketplace.
+`.github/workflows/publish-vscode.yml` publishes on `v*` tags via Visual Studio
+Marketplace Trusted Publishing over GitHub OIDC (`vsce publish --oidc`), with no
+PAT.
 
-## Marketplace publishing
+## Known Limitations
 
-`.github/workflows/publish-vscode.yml` publishes the extension on `v*` tags or
-on manual dispatch from `main` using Marketplace Trusted Publishing over GitHub
-OIDC. It does not use a `VSCE_PAT`.
-
-Configure the publisher (`InnopiaPteLtd`) Trusted Publishing policy with:
-
-- Repository: `AgingChan/agentgloss`
-- Workflow: `publish-vscode.yml`
-- Environment: leave blank unless you add the same `environment:` to the
-  workflow job
-
-The workflow publishes every `v*` tag. It was first used for a manual `v1.0.0`
-dispatch and now runs automatically on release tags.
-
-## Known limitations
-
-- Rendered selections snap to annotated blocks/paragraphs; character-level
-  source selection is only available through the editor commands.
-- Custom sidecar paths are not configurable in the webview yet.
-- Remote extension hosts (WSL, SSH, containers) are out of scope for this
-  version.
+- Rendered selections snap to annotated blocks/paragraphs; line-exact selection
+  inside fences or tables uses the Markdown source-editor context menu commands.
+- Custom `--sidecar` paths are not configurable in the webview UI yet.

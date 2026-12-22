@@ -230,3 +230,10 @@
 - Implemented `agloss diff [target] [--staged] [--out] [--no-tui]` (`src/diff.rs`) to render local Git diffs (working tree, staged, or commit ranges) into structured Markdown with dynamic backtick fences, summary stats, and full multi-round `ReviewStore` re-anchoring across code revisions.
 - Added `prepare_diff_review` tool to `agloss mcp` (`src/mcp.rs`).
 - Added `tests/living_spec.rs` (4 integration tests), `tests/diff.rs` (4 integration tests), and unit tests in `src/diff.rs`; full SDLC gate passes (221 Rust + 36 VS Code tests).
+
+## 2026-12-22 — Session 28: Open-source branding, community health & launch kit (MDREVIEW-18)
+
+- Rewrote `README.md` and `vscode/README.md` with badges, Mermaid architecture diagram, 30-second quickstart (Hook/MCP/Diff/VS Code), and comparison matrix.
+- Added `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request}.yml`, and `.github/PULL_REQUEST_TEMPLATE.md`.
+- Added launch drafts in `docs/launch/{show-hn,reddit,social-and-cn-blog}.md`.
+- Expanded `tests/docs.sh` and `tests/workflows.sh` to enforce community files, YAML template syntax, and README completeness; refreshed `CHANGELOG.md` and `state/acceptance.md`.

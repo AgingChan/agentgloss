@@ -59,6 +59,9 @@ if grep -Eqi 'VSCE_PAT|--pat|AZURE_CREDENTIAL' "$marketplace"; then
 fi
 
 if python3 -c 'import yaml' 2>/dev/null; then
-    python3 -c 'import sys, yaml; [yaml.safe_load(open(p)) for p in sys.argv[1:]]' "$ci" "$release"
+    python3 -c 'import sys, yaml; [yaml.safe_load(open(p)) for p in sys.argv[1:]]' \
+        "$ci" "$release" \
+        "$root/.github/ISSUE_TEMPLATE/bug_report.yml" \
+        "$root/.github/ISSUE_TEMPLATE/feature_request.yml"
 fi
 echo "workflow checks passed"

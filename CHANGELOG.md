@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Local zero-port stdio MCP server (`agloss mcp`, JSON-RPC 2.0) exposing `request_review`, `get_review_status`, `export_review`, `resolve_items`, `wait_for_signoff`, and `prepare_diff_review`.
+- Claude Code `ExitPlanMode` `PermissionRequest` hook adapter (`agloss hook claude-plan`) with per-session plan materialization, multi-round re-anchoring, `auto|tmux|vscode|wait` surfaces, and safe non-approving fallback on abort/timeout.
+- `agloss install claude --hook [--global]` (idempotent non-destructive `settings.json` merge) and `agloss install skill` (`.agents/skills/agentgloss-review/SKILL.md`).
+- Living Spec CI gate (`agloss check <files...> [--json]`) and PR signoff summary (`agloss summary <file> [--format markdown|json]`).
+- Local Git diff code review (`agloss diff [target] [--staged] [--out] [--no-tui]`) reusing the shared `ReviewStore` and multi-round re-anchoring pipeline.
+- Native Windows (`x86_64-pc-windows-msvc`), Linux ARM64 (`aarch64-unknown-linux-musl`), and macOS Intel (`x86_64-apple-darwin`) release targets plus `install.ps1` with SHA-256 verification.
+- CJK/Kana/Hangul bigram tokenization in block re-anchoring and a bounded 64-entry LRU encoding cache in `MediaManager`.
+- Portable SDLC harness v2 (`scripts/env.sh` fallback, `harness/tdd-check.sh`, `tests/harness.sh`, multi-surface `harness/gate.sh`), `CONTRIBUTING.md`, `SECURITY.md`, GitHub issue/PR templates, and `docs/launch/` drafts.
+
+### Changed
+
+- VS Code extension now offers actionable **Open Settings** and **Install Guide** actions with platform-specific install hints when `agloss` is missing.
+- Rewrote root `README.md` and `vscode/README.md` with architecture diagram, comparison table, and 30-second quickstart.
+
 ## 1.2.0 — 2026-11-29
 
 ### Added

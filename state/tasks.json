@@ -296,6 +296,119 @@
         ]
       },
       "completed_at": "2026-11-21T13:26:03Z"
+    },
+    {
+      "id": "MDREVIEW-14",
+      "title": "Portable SDLC harness v2 (Rust + VS Code + spec traceability)",
+      "spec": "specs/012-sdlc-harness-v2.md",
+      "status": "done",
+      "priority": 14,
+      "depends_on": [
+        "MDREVIEW-13"
+      ],
+      "verification": {
+        "tests": [
+          "portable env.sh",
+          "full gate pass",
+          "tdd-check valid and invalid",
+          "shell syntax"
+        ],
+        "manual_checks": [
+          "gate covers Rust+shell+VSCode"
+        ]
+      },
+      "completed_at": "2026-12-22T13:33:00Z"
+    },
+    {
+      "id": "MDREVIEW-15",
+      "title": "Core polish: CJK re-anchor, media LRU cache, cross-platform CI and Windows installer",
+      "spec": "specs/013-core-polish-and-cross-platform.md",
+      "status": "pending",
+      "priority": 15,
+      "depends_on": [
+        "MDREVIEW-14"
+      ],
+      "verification": {
+        "tests": [
+          "CJK block re-anchor",
+          "media LRU eviction",
+          "Windows CI workflow",
+          "install.sh multi-arch",
+          "install.ps1",
+          "vscode missing-binary UX"
+        ],
+        "manual_checks": [
+          "full gate passes"
+        ]
+      },
+      "completed_at": null
+    },
+    {
+      "id": "MDREVIEW-16",
+      "title": "Zero-friction Agent integration: stdio MCP server, Claude Plan hook, Agent Skills",
+      "spec": "specs/014-mcp-hooks-and-skills.md",
+      "status": "pending",
+      "priority": 16,
+      "depends_on": [
+        "MDREVIEW-15"
+      ],
+      "verification": {
+        "tests": [
+          "tests/mcp.rs stdio JSON-RPC",
+          "tests/hook.rs ExitPlanMode allow/deny/multi-round/timeout",
+          "install claude --hook idempotency",
+          "install skill"
+        ],
+        "manual_checks": [
+          "zero-network and no open ports verified"
+        ]
+      },
+      "completed_at": null
+    },
+    {
+      "id": "MDREVIEW-17",
+      "title": "Living Spec CI gate (check/summary) and local Git diff code review (diff)",
+      "spec": "specs/015-living-spec-and-diff-review.md",
+      "status": "pending",
+      "priority": 17,
+      "depends_on": [
+        "MDREVIEW-16"
+      ],
+      "verification": {
+        "tests": [
+          "tests/living_spec.rs check and summary",
+          "tests/diff.rs unstaged/staged/range/re-anchor",
+          "MCP prepare_diff_review"
+        ],
+        "manual_checks": [
+          "multi-round code diff re-anchoring"
+        ]
+      },
+      "completed_at": null
+    },
+    {
+      "id": "MDREVIEW-18",
+      "title": "Open-source branding, community health files, and launch kit",
+      "spec": "specs/016-opensource-branding-and-launch.md",
+      "status": "pending",
+      "priority": 18,
+      "depends_on": [
+        "MDREVIEW-17"
+      ],
+      "verification": {
+        "tests": [
+          "tests/docs.sh",
+          "tests/workflows.sh YAML check",
+          "tests/package.sh"
+        ],
+        "manual_checks": [
+          "README badges/comparison/quickstart",
+          "CONTRIBUTING",
+          "SECURITY",
+          "launch drafts"
+        ]
+      },
+      "completed_at": null
     }
   ]
 }

@@ -197,3 +197,11 @@
 - GitHub release assets verified: `agentgloss-1.2.0.vsix`, both platform tarballs, and `SHA256SUMS`: https://github.com/AgingChan/agentgloss/releases/tag/v1.2.0. The macOS tarball checksum passes and reports `agloss 1.2.0`.
 - crates.io published `agentgloss` 1.2.0 at 2026-11-29T14:09:42Z.
 - The CLI, bridge, and sidecar schema are unchanged from v1.0.3; v1.2.0 delivers the VS Code contents/comments sidebars and the zoomable Mermaid viewer.
+
+## 2026-12-22 — Session 24: SDLC harness v2 & roadmap specs (MDREVIEW-14)
+
+- Authored specs `012` through `016` covering SDLC harness v2, core polish & cross-platform distribution, MCP/hooks/skills, Living Spec CI gate & Git diff review, and open-source launch kit.
+- Registered tasks `MDREVIEW-14` through `MDREVIEW-18` in `state/tasks.json`.
+- Made `scripts/env.sh` portable across standard Linux/macOS toolchains (retaining conda `rustbuild` compatibility).
+- Upgraded `harness/gate.sh` to enforce task DAG/spec traceability, shell syntax, Rust+TS placeholders, Rust fmt/clippy/tests, all contract shell suites, and VS Code TypeScript/Vitest checks.
+- Added `harness/tdd-check.sh` and `tests/harness.sh`; full SDLC gate passes.
